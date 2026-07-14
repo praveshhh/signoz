@@ -1,0 +1,141 @@
+{
+  "id": "sre-copilot-dashboard-v1",
+  "title": "SRE Copilot — AI Agent Health",
+  "description": "Full observability dashboard for the SRE Copilot AI agent. Shows LLM latency, error rates by tool, token costs, and correlated logs for investigation.",
+  "tags": ["ai", "agent", "sre", "signoz-hackathon"],
+  "layout": [
+    { "i": "panel-llm-latency",    "x": 0,  "y": 0, "w": 12, "h": 4 },
+    { "i": "panel-error-by-tool",  "x": 0,  "y": 4, "w": 8,  "h": 4 },
+    { "i": "panel-error-rate",     "x": 8,  "y": 4, "w": 4,  "h": 4 },
+    { "i": "panel-token-cost",     "x": 0,  "y": 8, "w": 6,  "h": 4 },
+    { "i": "panel-tool-latency",   "x": 6,  "y": 8, "w": 6,  "h": 4 },
+    { "i": "panel-error-logs",     "x": 0,  "y": 12, "w": 12, "h": 6 }
+  ],
+  "panels": [
+    {
+      "id": "panel-llm-latency",
+      "title": "🕐 LLM Request Latency (avg ms) — What changed?",
+      "description": "Average LLM API call duration over time. Spikes indicate expensive or slow model responses.",
+      "type": "graph",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "avg(rate(llm_request_duration_sum[5m])) / avg(rate(llm_request_duration_count[5m]))",
+        "legend": "Avg LLM Latency (ms)"
+      },
+      "visualization": {
+        "type": "time_series",
+        "unit": "ms",
+        "thresholds": [
+          { "value": 2000, "color": "yellow", "label": "Slow" },
+          { "value": 8000, "color": "red",    "label": "Critical" }
+        ]
+      }
+    },
+    {
+      "id": "panel-error-by-tool",
+      "title": "🔴 Errors by Tool — Which service is affected?",
+      "description": "Count of error spans grouped by tool name. Shows exactly which mock microservice is failing.",
+      "type": "bar_chart",
+      "query": {
+        "queryType": "traces",
+        "filter": "status.code = ERROR",
+        "groupBy": "tool.name",
+        "metric": "count",
+        "legend": "Error Count by Tool"
+      },
+      "visualization": {
+        "type": "bar",
+        "colorScheme": "red-orange"
+      }
+    },
+    {
+      "id": "panel-error-rate",
+      "title": "📊 Live Error Rate % — Is it getting worse?",
+      "description": "Percentage of agent tool calls resulting in errors over the last 5 minutes.",
+      "type": "gauge",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "rate(agent_tool_errors_total[5m]) / rate(agent_tool_calls_total[5m]) * 100",
+        "legend": "Error Rate %"
+      },
+      "visualization": {
+        "type": "gauge",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "thresholds": [
+          { "value": 10, "color": "green"  },
+          { "value": 25, "color": "yellow" },
+          { "value": 50, "color": "red"    }
+        ]
+      }
+    },
+    {
+      "id": "panel-token-cost",
+      "title": "💰 Token Cost Over Time (USD) — Business Impact",
+      "description": "Cumulative LLM token costs. Use this to track spend per model and identify expensive agent runs.",
+      "type": "graph",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "sum(rate(llm_cost_total[5m])) by (ai_model_name)",
+        "legend": "{{ai_model_name}}"
+      },
+      "visualization": {
+        "type": "time_series",
+        "unit": "currencyUSD"
+      }
+    },
+    {
+      "id": "panel-tool-latency",
+      "title": "⚡ P99 Tool Latency by Tool — Performance Outliers",
+      "description": "99th percentile latency per tool. The calculateRefund tool spikes to 8s on 'complex' inputs.",
+      "type": "graph",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "histogram_quantile(0.99, sum(rate(agent_tool_duration_bucket[5m])) by (le, tool_name))",
+        "legend": "{{tool_name}} p99"
+      },
+      "visualization": {
+        "type": "time_series",
+        "unit": "ms",
+        "thresholds": [
+          { "value": 1000, "color": "yellow" },
+          { "value": 5000, "color": "red"    }
+        ]
+      }
+    },
+    {
+      "id": "panel-error-logs",
+      "title": "🔍 ERROR Logs — Where do I investigate next?",
+      "description": "Filtered view of ERROR-severity logs with traceId links. Click a traceId to jump directly to the failing span.",
+      "type": "logs",
+      "query": {
+        "queryType": "logs",
+        "filter": "severity = ERROR",
+        "columns": ["timestamp", "traceId", "spanId", "service", "message", "tool", "error"],
+        "orderBy": "timestamp DESC",
+        "limit": 100
+      },
+      "visualization": {
+        "type": "log_table",
+        "traceIdColumn": "traceId",
+        "enableTraceLink": true
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name":  "service",
+      "label": "Service",
+      "query": "label_values(service_name)",
+      "default": "sre-copilot"
+    },
+    {
+      "name":  "timeRange",
+      "label": "Time Range",
+      "options": ["5m", "15m", "1h", "3h", "24h"],
+      "default": "15m"
+    }
+  ],
+  "refresh": "30s"
+}
