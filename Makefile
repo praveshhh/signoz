@@ -20,7 +20,7 @@ up: ## Boot the full stack (SigNoz + SRE Copilot backend)
 	@echo ""
 	@echo "✅ Stack is live!"
 	@echo "   SigNoz UI  → http://localhost:3301"
-	@echo "   SRE Copilot API → http://localhost:3000"
+	@echo "   SRE Copilot API → http://localhost:3005"
 	@echo ""
 	@echo "⏳ SigNoz takes ~60s to fully initialize. Run 'make logs' to watch."
 
@@ -45,7 +45,7 @@ test-traffic: ## Generate 200 mixed test requests to populate SigNoz dashboards
 	node scripts/load-test.js
 
 health: ## Check health of the SRE Copilot backend
-	@curl -s http://localhost:3000/health | node -e "process.stdin.resume(); let d=''; process.stdin.on('data',c=>d+=c); process.stdin.on('end',()=>console.log(JSON.stringify(JSON.parse(d),null,2)))"
+	@curl -s http://localhost:3005/health | node -e "process.stdin.resume(); let d=''; process.stdin.on('data',c=>d+=c); process.stdin.on('end',()=>console.log(JSON.stringify(JSON.parse(d),null,2)))"
 
 clean: ## Remove all containers, volumes, and images
 	@echo "🧹 Cleaning up everything..."

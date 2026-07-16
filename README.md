@@ -1,3 +1,179 @@
+---
+
+## Autonomous Remediation Autopilot
+
+This project now includes a SigNoz-native automation layer for AWS/DevOps
+incidents. The Autopilot converts production symptoms into guarded remediation
+runbooks with risk scoring, rollback commands, blast-radius controls, and
+OpenTelemetry spans for every decision.
+
+### Production AWS setup
+
+Install the AWS SDK clients before enabling real remediation:
+
+```bash
+npm install @aws-sdk/client-lambda @aws-sdk/client-ecs @aws-sdk/client-ec2 --save
+```
+
+Configure `.env` for your hosted app:
+
+```bash
+AWS_REGION=ap-south-1
+REMEDIATION_EXECUTION_ENABLED=false
+REMEDIATION_APPROVAL_TOKEN=use-a-long-random-secret
+REMEDIATION_ALLOWED_RESOURCES=my-lambda-function,my-ecs-service,i-0123456789abcdef0
+
+AWS_LAMBDA_FUNCTION_NAME=my-lambda-function
+AWS_LAMBDA_REMEDIATION_CONCURRENCY=120
+
+AWS_ECS_CLUSTER=my-prod-cluster
+AWS_ECS_SERVICE=my-ecs-service
+AWS_ECS_REMEDIATION_DESIRED_COUNT=4
+
+AWS_EC2_INSTANCE_ID=i-0123456789abcdef0
+```
+
+Use an IAM role or access key with least privilege. Start with read-only plus
+only the mutation actions you want the Copilot to perform:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:GetFunctionConcurrency",
+        "lambda:PutFunctionConcurrency",
+        "ecs:DescribeServices",
+        "ecs:UpdateService",
+        "ec2:DescribeInstanceStatus",
+        "ec2:RebootInstances"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+Keep `REMEDIATION_EXECUTION_ENABLED=false` while validating dry-runs. Only set
+it to `true` after your resource allowlist and IAM permissions are correct.
+
+Check integration status:
+
+```bash
+curl http://localhost:3005/api/agent/remediation/aws/status
+```
+
+Wire SigNoz or another alert source to the generic webhook:
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/alert \
+  -H "Content-Type: application/json" \
+  -d '{
+    "alertname": "Lambda throttles above SLO",
+    "service": "checkout",
+    "severity": "critical",
+    "description": "checkout-authorizer Lambda throttle count is above threshold"
+  }'
+```
+
+The webhook defaults to dry-run. To let an approved alert execute a real AWS
+action, include `execute=true`, `approvalMode=auto`, and the approval token.
+
+Run a dry-run against the production-configured target:
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/autopilot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incidentType": "aws-lambda-throttle",
+    "approvalMode": "manual",
+    "execute": false,
+    "maxRiskScore": 60
+  }'
+```
+
+For your EC2-hosted web application, use:
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/autopilot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incidentType": "ec2-webapp-unhealthy",
+    "approvalMode": "manual",
+    "execute": false,
+    "maxRiskScore": 60
+  }'
+```
+
+After validation, the same incident type can reboot only the allowlisted EC2
+instance:
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/autopilot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incidentType": "ec2-webapp-unhealthy",
+    "approvalMode": "auto",
+    "execute": true,
+    "maxRiskScore": 60,
+    "approvalToken": "use-a-long-random-secret"
+  }'
+```
+
+Execute a real AWS action only after approval:
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/autopilot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incidentType": "aws-lambda-throttle",
+    "approvalMode": "auto",
+    "execute": true,
+    "maxRiskScore": 60,
+    "approvalToken": "use-a-long-random-secret"
+  }'
+```
+
+Production safety rules enforced by code:
+
+- Real execution is disabled unless `REMEDIATION_EXECUTION_ENABLED=true`.
+- The request must include the configured approval token.
+- The target resource must be in `REMEDIATION_ALLOWED_RESOURCES`.
+- The playbook risk score must be below `maxRiskScore`.
+- Only typed AWS operations are supported; arbitrary shell commands are never executed.
+
+### API
+
+```bash
+curl -X POST http://localhost:3005/api/agent/remediation/autopilot \
+  -H "Content-Type: application/json" \
+  -d '{
+    "incidentType": "aws-lambda-throttle",
+    "approvalMode": "manual",
+    "execute": false,
+    "maxRiskScore": 60
+  }'
+```
+
+Supported incident types:
+
+- `ec2-webapp-unhealthy`
+- `aws-lambda-throttle`
+- `ecs-memory-leak`
+- `rds-connection-storm`
+
+Generate remediation telemetry for the dashboard:
+
+```bash
+npm run test:remediation
+```
+
+Hackathon pitch: SigNoz does not only show that production is broken. It turns
+telemetry into a safe automation plan with rollback commands, risk gates, and a
+trace-linked audit trail.
+
 <div align="center">
 
 # 🕵️ SRE Copilot — Agents of SigNoz
@@ -128,7 +304,7 @@ Open http://localhost:3301 → **Services** → `sre-copilot` → **Traces**
 Run the SRE Copilot on a natural language task.
 
 ```bash
-curl -X POST http://localhost:3000/api/agent/investigate \
+curl -X POST http://localhost:3005/api/agent/investigate \
   -H "Content-Type: application/json" \
   -d '{
     "task": "Customer CUS-1234 has a payment failure. Investigate and process a refund if appropriate.",

@@ -9,7 +9,10 @@
     { "i": "panel-error-rate",     "x": 8,  "y": 4, "w": 4,  "h": 4 },
     { "i": "panel-token-cost",     "x": 0,  "y": 8, "w": 6,  "h": 4 },
     { "i": "panel-tool-latency",   "x": 6,  "y": 8, "w": 6,  "h": 4 },
-    { "i": "panel-error-logs",     "x": 0,  "y": 12, "w": 12, "h": 6 }
+    { "i": "panel-autopilot-risk", "x": 0,  "y": 12, "w": 4,  "h": 4 },
+    { "i": "panel-autopilot-actions", "x": 4, "y": 12, "w": 4, "h": 4 },
+    { "i": "panel-mttr-saved",     "x": 8,  "y": 12, "w": 4,  "h": 4 },
+    { "i": "panel-error-logs",     "x": 0,  "y": 16, "w": 12, "h": 6 }
   ],
   "panels": [
     {
@@ -120,6 +123,62 @@
         "type": "log_table",
         "traceIdColumn": "traceId",
         "enableTraceLink": true
+      }
+    },
+    {
+      "id": "panel-autopilot-risk",
+      "title": "Autopilot Risk Score - Can automation act?",
+      "description": "Risk score assigned to each remediation plan. Low scores mean the action is safe enough for automated approval gates.",
+      "type": "gauge",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "avg(remediation_risk_score_sum / remediation_risk_score_count)",
+        "legend": "Risk Score"
+      },
+      "visualization": {
+        "type": "gauge",
+        "unit": "none",
+        "min": 0,
+        "max": 100,
+        "thresholds": [
+          { "value": 30, "color": "green" },
+          { "value": 60, "color": "yellow" },
+          { "value": 80, "color": "red" }
+        ]
+      }
+    },
+    {
+      "id": "panel-autopilot-actions",
+      "title": "Remediation Actions by Incident",
+      "description": "Shows how many AWS/DevOps actions the Autopilot recommended or simulated for each incident class.",
+      "type": "bar_chart",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "sum(rate(remediation_actions_total[5m])) by (incident_type, remediation_target)",
+        "legend": "{{incident_type}} -> {{remediation_target}}"
+      },
+      "visualization": {
+        "type": "bar",
+        "colorScheme": "blue-green"
+      }
+    },
+    {
+      "id": "panel-mttr-saved",
+      "title": "Estimated MTTR Saved",
+      "description": "Minutes of recovery time saved when SigNoz turns a telemetry symptom into a guarded remediation runbook.",
+      "type": "graph",
+      "query": {
+        "queryType": "metrics",
+        "promQL": "sum(rate(remediation_mttr_saved_ms_sum[5m])) / 60000",
+        "legend": "MTTR saved/min"
+      },
+      "visualization": {
+        "type": "time_series",
+        "unit": "minutes",
+        "thresholds": [
+          { "value": 10, "color": "green" },
+          { "value": 30, "color": "blue" }
+        ]
       }
     }
   ],

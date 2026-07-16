@@ -15,7 +15,7 @@
 
 const http = require('http');
 
-const BASE_URL   = process.env.API_URL || 'http://localhost:3000';
+const BASE_URL   = process.env.API_URL || 'http://localhost:3005';
 const TOTAL_REQS = parseInt(process.env.TOTAL_REQUESTS || '200', 10);
 const CONCURRENCY = parseInt(process.env.CONCURRENCY || '5', 10);
 const DELAY_MS    = parseInt(process.env.DELAY_MS || '800', 10);

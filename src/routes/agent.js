@@ -18,11 +18,12 @@ const router   = express.Router();
 const logger   = require('../logger');
 const { runAgent } = require('../agent/orchestrator');
 const { TOOL_DEFINITIONS } = require('../agent/tools');
+const { runRemediationAutopilot, listRemediationPlaybooks, getAwsIntegrationStatus } = require('../agent/remediation');
 
 const tracer = trace.getTracer('sre-copilot-routes', '1.0.0');
 
-// ── POST /api/agent/investigate ───────────────────────────────────────────
-router.post('/investigate', async (req, res, next) => {
+// ── Shared investigation logic ─────────────────────────────────────────────
+async function runInvestigation(req, res, next) {
   const { task, customerId } = req.body;
 
   if (!task || typeof task !== 'string') {
@@ -103,7 +104,10 @@ router.post('/investigate', async (req, res, next) => {
 
     return next(err);
   }
-});
+}
+
+// ── POST /api/agent/investigate ───────────────────────────────────────────
+router.post('/investigate', runInvestigation);
 
 // ── GET /api/agent/tools ──────────────────────────────────────────────────
 router.get('/tools', (req, res) => {
@@ -116,9 +120,105 @@ router.get('/tools', (req, res) => {
   });
 });
 
+// GET /api/agent/remediation/playbooks
+router.get('/remediation/playbooks', (req, res) => {
+  res.json({
+    playbooks: listRemediationPlaybooks(),
+  });
+});
+
+// GET /api/agent/remediation/aws/status
+router.get('/remediation/aws/status', (req, res) => {
+  res.json(getAwsIntegrationStatus());
+});
+
+// POST /api/agent/remediation/autopilot
+// Body: { incidentType?: string, approvalMode?: "manual"|"auto", execute?: boolean, maxRiskScore?: number }
+router.post('/remediation/autopilot', async (req, res, next) => {
+  const {
+    incidentType = 'aws-lambda-throttle',
+    approvalMode = 'manual',
+    execute = false,
+    maxRiskScore = 60,
+    approvalToken = '',
+  } = req.body || {};
+
+  const activeSpan = trace.getActiveSpan();
+  if (activeSpan) {
+    activeSpan.setAttributes({
+      'incident.type': incidentType,
+      'remediation.approval.mode': approvalMode,
+      'remediation.execute.requested': Boolean(execute),
+    });
+  }
+
+  try {
+    const result = await runRemediationAutopilot({
+      incidentType,
+      approvalMode,
+      execute: Boolean(execute),
+      maxRiskScore: Number(maxRiskScore),
+      approvalToken,
+    });
+
+    return res.json({
+      requestId: req.requestId,
+      ...result,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+function inferIncidentTypeFromAlert(payload) {
+  const text = JSON.stringify(payload || {}).toLowerCase();
+
+  if (text.includes('ec2') || text.includes('instance') || text.includes('webapp') || text.includes('5xx')) {
+    return 'ec2-webapp-unhealthy';
+  }
+  if (text.includes('lambda') || text.includes('throttle')) {
+    return 'aws-lambda-throttle';
+  }
+  if (text.includes('ecs') || text.includes('memory') || text.includes('restart')) {
+    return 'ecs-memory-leak';
+  }
+  if (text.includes('rds') || text.includes('database') || text.includes('connection')) {
+    return 'rds-connection-storm';
+  }
+
+  return 'aws-lambda-throttle';
+}
+
+// POST /api/agent/remediation/alert
+// Generic SigNoz/Alertmanager webhook entrypoint. Defaults to dry-run.
+router.post('/remediation/alert', async (req, res, next) => {
+  const payload = req.body || {};
+  const incidentType = payload.incidentType || inferIncidentTypeFromAlert(payload);
+
+  try {
+    const result = await runRemediationAutopilot({
+      incidentType,
+      approvalMode: payload.approvalMode || 'manual',
+      execute: Boolean(payload.execute),
+      maxRiskScore: Number(payload.maxRiskScore || 60),
+      approvalToken: payload.approvalToken || '',
+    });
+
+    return res.json({
+      requestId: req.requestId,
+      source: 'alert-webhook',
+      inferredIncidentType: incidentType,
+      ...result,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // ── POST /api/agent/demo ──────────────────────────────────────────────────
-// Convenience endpoint for demos: pre-fills a realistic task
-router.post('/demo', async (req, res, next) => {
+// Convenience endpoint for demos: pre-fills a realistic task and delegates
+// directly to runInvestigation (avoids mutating read-only req.path).
+router.post('/demo', (req, res, next) => {
   const scenarios = [
     {
       task:       'Customer CUS-1234 is complaining about a failed payment of $250. Please investigate and process a refund if appropriate.',
@@ -137,11 +237,7 @@ router.post('/demo', async (req, res, next) => {
   const scenario = scenarios[Math.floor(Math.random() * scenarios.length)];
   req.body = scenario;
 
-  return router.handle(
-    Object.assign(req, { url: '/investigate', path: '/investigate', route: null }),
-    res,
-    next
-  );
+  return runInvestigation(req, res, next);
 });
 
 module.exports = router;

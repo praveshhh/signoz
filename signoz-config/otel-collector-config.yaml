@@ -27,22 +27,14 @@ extensions:
 exporters:
   clickhousetraces:
     datasource: tcp://clickhouse:9000/signoz_traces
-    docker_multi_node_cluster: ${DOCKER_MULTI_NODE_CLUSTER:-false}
-    low_cardinal_exception_grouping: ${LOW_CARDINAL_EXCEPTION_GROUPING:-false}
-  clickhousemetricswrite:
-    endpoint: tcp://clickhouse:9000/signoz_metrics
-    resource_to_telemetry_conversion:
-      enabled: true
+  signozclickhousemetrics:
+    dsn: tcp://clickhouse:9000/signoz_metrics
   clickhouselogsexporter:
-    datasource: tcp://clickhouse:9000/signoz_logs
-    docker_multi_node_cluster: ${DOCKER_MULTI_NODE_CLUSTER:-false}
+    dsn: tcp://clickhouse:9000/signoz_logs
   prometheus:
     endpoint: 0.0.0.0:8889
 
 service:
-  telemetry:
-    metrics:
-      address: 0.0.0.0:8888
   extensions:
     - health_check
     - pprof
@@ -55,7 +47,7 @@ service:
     metrics:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [clickhousemetricswrite, prometheus]
+      exporters: [signozclickhousemetrics, prometheus]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch]

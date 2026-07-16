@@ -12,6 +12,7 @@ const express = require('express');
 const { requestId, spanEnrichment, errorHandler } = require('./middleware/telemetry');
 const healthRouter = require('./routes/health');
 const agentRouter  = require('./routes/agent');
+const dashboardRouter = require('./routes/dashboard');
 const logger       = require('./logger');
 
 const app  = express();
@@ -26,8 +27,9 @@ app.use(requestId);
 app.use(spanEnrichment);
 
 // ── Routes ────────────────────────────────────────────────────────────────
-app.use('/health',     healthRouter);
-app.use('/api/agent',  agentRouter);
+app.use('/health',      healthRouter);
+app.use('/api/agent',   agentRouter);
+app.use('/api/dashboard', dashboardRouter);
 
 // ── Root: API manifest ────────────────────────────────────────────────────
 app.get('/', (req, res) => {
@@ -40,6 +42,14 @@ app.get('/', (req, res) => {
       investigate: 'POST /api/agent/investigate',
       demo:        'POST /api/agent/demo',
       tools:       'GET  /api/agent/tools',
+      playbooks:   'GET  /api/agent/remediation/playbooks',
+      awsStatus:   'GET  /api/agent/remediation/aws/status',
+      autopilot:   'POST /api/agent/remediation/autopilot',
+      alertWebhook: 'POST /api/agent/remediation/alert',
+      dashboardImport: 'POST /api/dashboard/import',
+      dashboardMetrics: 'GET  /api/dashboard/metrics',
+      dashboardList: 'GET  /api/dashboard/list',
+      dashboardSetup: 'POST /api/dashboard/auto-setup',
     },
     signoz: process.env.SIGNOZ_API_URL || 'http://localhost:3301',
   });
