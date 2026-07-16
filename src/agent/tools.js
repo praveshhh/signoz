@@ -13,6 +13,7 @@
  * │ processPayment       │ random 30%                       │ 503 Service Unavailable                │
  * │ processPayment       │ random 5%                        │ 429 Too Many Requests                  │
  * │ querySignozTraces    │ always                           │ Queries SigNoz API (meta-observability)│
+ * │ getSystemMetrics     │ always                           │ Returns system CPU and memory metrics  │
  * └──────────────────────┴──────────────────────────────────┴────────────────────────────────────────┘
  */
 
@@ -20,6 +21,7 @@ const { trace, SpanStatusCode, context } = require('@opentelemetry/api');
 const logger = require('../logger');
 const { recordToolCall } = require('../metrics');
 const axios = require('axios');
+const os = require('os'); // Added for system metrics
 
 const tracer = trace.getTracer('sre-copilot-tools', '1.0.0');
 
@@ -294,6 +296,53 @@ async function querySignozTraces(serviceName, timeRangeMinutes = 15) {
   );
 }
 
+// =============================================================================
+// TOOL 5: getSystemMetrics — System CPU and Memory Metrics
+// =============================================================================
+async function getSystemMetrics() {
+  return withSpan(
+    'tool.getSystemMetrics',
+    {
+      'tool.name': 'getSystemMetrics',
+    },
+    async (span) => {
+      try {
+        const totalMem = os.totalmem();
+        const freeMem = os.freemem();
+        const usedMem = totalMem - freeMem;
+        const loadavg = os.loadavg();
+
+        const metrics = {
+          memory: {
+            totalMb: Math.round(totalMem / 1024 / 1024),
+            freeMb: Math.round(freeMem / 1024 / 1024),
+            usedMb: Math.round(usedMem / 1024 / 1024),
+            usagePercent: Math.round((usedMem / totalMem) * 100)
+          },
+          cpu: {
+            loadavg: loadavg // [1min, 5min, 15min]
+          }
+        };
+
+        span.setAttributes({
+          'system.memory.totalMb': metrics.memory.totalMb,
+          'system.memory.usedMb': metrics.memory.usedMb,
+          'system.memory.freeMb': metrics.memory.freeMb,
+          'system.memory.usagePercent': metrics.memory.usagePercent,
+          'system.cpu.loadavg1m': metrics.cpu.loadavg[0],
+          'system.cpu.loadavg5m': metrics.cpu.loadavg[1],
+          'system.cpu.loadavg15m': metrics.cpu.loadavg[2]
+        });
+
+        return metrics;
+      } catch (err) {
+        // If there's an error, we still want to record the span as error and throw.
+        throw err;
+      }
+    }
+  );
+}
+
 // ── Tool definitions for OpenAI function calling ──────────────────────────
 const TOOL_DEFINITIONS = [
   {
@@ -357,6 +406,17 @@ const TOOL_DEFINITIONS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'getSystemMetrics',
+      description: 'Get current system CPU and memory metrics for the host/container. Returns memory usage (total, free, used, percent) and CPU load averages (1, 5, 15 min).',
+      parameters: {
+        type: 'object',
+        properties: {},
+      },
+    },
+  },
 ];
 
 // ── Dispatch table: tool name → function ──────────────────────────────────
@@ -365,6 +425,7 @@ const TOOL_FUNCTIONS = {
   calculateRefund,
   processPayment,
   querySignozTraces,
+  getSystemMetrics,
 };
 
 module.exports = {
@@ -374,4 +435,5 @@ module.exports = {
   calculateRefund,
   processPayment,
   querySignozTraces,
+  getSystemMetrics,
 };
