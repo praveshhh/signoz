@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SRE COPILOT // GLASSMOPHISM OBSERBABILITY CONSOLE</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700;800&family=Lexend:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-primary: #040408;
+      --glass-bg: rgba(255, 255, 255, 0.02);
+      --glass-border: rgba(255, 255, 255, 0.07);
+      --glass-hover: rgba(255, 255, 255, 0.05);
+      --neon-cyan: #00f0ff;
+      --neon-pink: #ff007f;
+      --neon-green: #39ff14;
+      --neon-orange: #ffaa00;
+      --text-main: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #475569;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'JetBrains Mono', monospace;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding: 24px;
+      position: relative;
+    }
+
+    /* ── Glowing Blur Orbs ── */
+    .bg-glow-1 {
+      position: absolute;
+      top: 10%;
+      left: 15%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-glow-2 {
+      position: absolute;
+      bottom: 15%;
+      right: 10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(255, 0, 127, 0.05) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1350px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--glass-bg);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-cube {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      background: rgba(0, 240, 255, 0.05);
+    }
+
+    h1 {
+      font-family: 'Lexend', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+    }
+
+    .subtitle {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 2px;
+    }
+
+    .status-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sys-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.01);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    .sys-badge.active {
+      color: var(--neon-cyan);
+      border-color: rgba(0, 240, 255, 0.25);
+      background: rgba(0, 240, 255, 0.02);
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+
+    .pulse-dot {
+      width: 5px;
+      height: 5px;
+      background: var(--neon-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--neon-cyan);
+      animation: pulse 1.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    /* ── Grid Layout ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+    }
+
+    /* ── Glass Cards ── */
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--glass-border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: 'Lexend', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 16px;
+    }
+
+    /* ── Stats Cards Grid ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-box {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      transition: all 0.2s ease;
+    }
+
+    .stat-box:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      background: var(--glass-hover);
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-main);
+    }
+
+    .stat-box.cyan .stat-val { color: var(--neon-cyan); text-shadow: 0 0 10px rgba(0, 240, 255, 0.25); }
+    .stat-box.pink .stat-val { color: var(--neon-pink); text-shadow: 0 0 10px rgba(255, 0, 127, 0.25); }
+    .stat-box.green .stat-val { color: var(--neon-green); text-shadow: 0 0 10px rgba(57, 255, 20, 0.25); }
+    .stat-box.orange .stat-val { color: var(--neon-orange); text-shadow: 0 0 10px rgba(255, 170, 0, 0.25); }
+
+    /* ── SRE Terminal ── */
+    .terminal-container {
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .terminal {
+      height: 220px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .terminal-line {
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+
+    .terminal-line.success { color: var(--neon-green); }
+    .terminal-line.error { color: var(--neon-pink); }
+    .terminal-line.system { color: var(--neon-cyan); }
+
+    /* ── Controls & Forms ── */
+    .input-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-main);
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    input[type="text"]:focus {
+      border-color: rgba(0, 240, 255, 0.4);
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--glass-border);
+      border-radius: 6px;
+      padding: 10px 20px;
+      font-family: 'Lexend', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-action {
+      background: rgba(0, 240, 255, 0.05);
+      border-color: rgba(0, 240, 255, 0.2);
+      color: var(--neon-cyan);
+    }
+
+    .btn-action:hover {
+      background: rgba(0, 240, 255, 0.1);
+      border-color: rgba(0, 240, 255, 0.4);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.15);
+    }
+
+    /* ── Logs Table ── */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 11px;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-muted);
+      padding: 10px 14px;
+      font-weight: 500;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+      color: #94a3b8;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.01);
+      color: var(--text-main);
+    }
+
+    .badge-level {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .lvl-err { background: rgba(255, 0, 127, 0.12); color: var(--neon-pink); border: 1px solid rgba(255, 0, 127, 0.25); }
+    .lvl-wrn { background: rgba(255, 170, 0, 0.12); color: var(--neon-orange); border: 1px solid rgba(255, 170, 0, 0.25); }
+    .lvl-inf { background: rgba(0, 240, 255, 0.12); color: var(--neon-cyan); border: 1px solid rgba(0, 240, 255, 0.25); }
+
+    /* ── Chart Container ── */
+    .chart-container {
+      position: relative;
+      height: 200px;
+      width: 100%;
+    }
+
+    /* ── Tech panel list ── */
+    .tech-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tech-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+
+    .tech-row span:last-child {
+      font-weight: 700;
+    }
+
+    /* ── SigNoz Sync buttons ── */
+    .sync-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    /* ── WebGL Evil Eye Loading Overlay ── */
+    #loader-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: #120F17;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
+      backdrop-filter: blur(25px);
+      -webkit-backdrop-filter: blur(25px);
+    }
+
+    #loader-overlay.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #eye-container {
+      width: 500px;
+      height: 500px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    #eye-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #loader-text-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--neon-cyan);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      height: 20px;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+    }
+
+    /* Custom Loading Cursor style */
+    .custom-cursor-eye {
+      position: fixed;
+      width: 32px;
+      height: 32px;
+      pointer-events: none;
+      z-index: 10000;
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      transition: opacity 0.3s ease;
+    }
+
+    .custom-cursor-eye.active {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══ EVIL EYE LOADING OVERLAY ═══════════════════════════════════════ -->
+  <div id="loader-overlay">
+    <div id="eye-container"></div>
+    <div id="loader-text-status">CONNECTING OBSERBABILITY PROBE...</div>
+  </div>
+
+  <div class="bg-glow-1"></div>
+  <div class="bg-glow-2"></div>
+
+  <div class="container">
+    <!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+    <header>
+      <div class="brand">
+        <div class="logo-cube">S</div>
+        <div>
+          <h1>SRE COPILOT // AGENT OBSERVABILITY</h1>
+          <div class="subtitle">OPENTELEMETRY TRACING · SIGNOZ DIRECT SYNC</div>
+        </div>
+      </div>
+      <div class="status-panel">
+        <div class="sys-badge active">
+          <div class="pulse-dot"></div>
+          TELEMETRY STREAM: RUNNING
+        </div>
+        <div class="sys-badge">HOST PORT: 3005</div>
+      </div>
+    </header>
+
+    <!-- ══ STATS ROW ═══════════════════════════════════════════════════════ -->
+    <div class="stats-row">
+      <div class="stat-box cyan">
+        <div class="stat-lbl">LLM LATENCY</div>
+        <div class="stat-val" id="stat-latency">0ms</div>
+      </div>
+      <div class="stat-box pink">
+        <div class="stat-lbl">ERROR RATE %</div>
+        <div class="stat-val" id="stat-error-rate">0.0%</div>
+      </div>
+      <div class="stat-box orange">
+        <div class="stat-lbl">RISK SCORE</div>
+        <div class="stat-val" id="stat-risk">0</div>
+      </div>
+      <div class="stat-box green">
+        <div class="stat-lbl">MTTR SAVED</div>
+        <div class="stat-val" id="stat-mttr">0.0m</div>
+      </div>
+    </div>
+
+    <!-- ══ MAIN GRID ═══════════════════════════════════════════════════════ -->
+    <div class="grid">
+      <!-- LEFT COLUMN -->
+      <div>
+        <!-- AI Agent Terminal Card -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🤖 AI AUTOPILOT INCIDENT AGENT</div>
+            <div class="sys-badge active">GPT-4O PROCESSOR</div>
+          </div>
+          <div class="card-desc">
+            Submit SRE investigation prompts below. SRE Copilot will activate its GPT-4o agent, call instrumented mock services, retrieve metrics, and emit full diagnosis runbooks into ClickHouse.
+          </div>
+          <div class="terminal-container">
+            <div class="terminal" id="terminalConsole">
+              <div class="terminal-line system">// Console ready. Awaiting investigation task input...</div>
+            </div>
+          </div>
+          <div class="input-row">
+            <input type="text" id="taskInput" placeholder="Enter incident context (e.g. 'Investigate payment failure for CUS-8842')" />
+            <button id="btnInvestigate" class="btn-action">RUN AGENT</button>
+            <button id="btnDemo">RANDOM DEMO</button>
+          </div>
+        </div>
+
+        <!-- Real-time Logger Stream -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📋 SYSTEM LOGGER STREAM</div>
+            <div class="sys-badge">WINSTON INTERCEPT</div>
+          </div>
+          <div class="card-desc">
+            Raw logs intercepted directly from the running container process. Click a traceId to view the distributed traces inside the self-hosted SigNoz UI.
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>TIMESTAMP</th>
+                  <th>LEVEL</th>
+                  <th>SERVICE</th>
+                  <th>MESSAGE</th>
+                  <th>TRACE ID</th>
+                </tr>
+              </thead>
+              <tbody id="logsBody">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted);">Awaiting telemetry logs...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div>
+        <!-- Tool Execution Latency Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚡ TOOL LATENCIES</div>
+            <div class="sys-badge">P95 (MS)</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="brutalistChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Integration Sync Panel -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔗 SIGNOZ INTEGRATION CONTROL</div>
+          </div>
+          <div class="card-desc">
+            Synchronize custom charts and dashboards directly to your local SigNoz instance.
+          </div>
+          <div class="sync-actions">
+            <button class="btn-block btn-action" id="btnAutoSetup">SYNC SIGNOZ DASHBOARD</button>
+            <button class="btn-block" onclick="window.open('http://localhost:3301', '_blank')">OPEN SIGNOZ UI</button>
+          </div>
+        </div>
+
+        <!-- Technical Specification Panel -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔬 METRIC SPECIFICATIONS</div>
+          </div>
+          <div class="tech-list">
+            <div class="tech-row">
+              <span style="color: var(--text-muted)">Telemetry Exporter</span>
+              <span style="color: var(--neon-cyan)">OTLP/HTTP (4318)</span>
+            </div>
+            <div class="tech-row">
+              <span style="color: var(--text-muted)">Database Engine</span>
+              <span style="color: var(--neon-pink)">ClickHouse 25.12</span>
+            </div>
+            <div class="tech-row">
+              <span style="color: var(--text-muted)">Agent Backend</span>
+              <span style="color: var(--neon-green)">Express.js (Node 20)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { Renderer, Program, Mesh, Triangle, Texture } from 'https://esm.sh/ogl@1.0.11';
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // 1. SAFE LOADER TRANSITION SEQUENCE
+    // ═════════════════════════════════════════════════════════════════════════
+    const statusText = document.getElementById('loader-text-status');
+    const statuses = [
+      'INIT OBSERBABILITY PROBE...',
+      'CONNECTING CLICKHOUSE ENGINE...',
+      'PULLING TELEMETRY STREAM...',
+      'SYNCHRONIZING SCHEMAS...',
+      'LOAD COMPLETE.'
+    ];
+    let sIdx = 0;
+    let animationFrameId = null;
+    let eyeGl = null;
+
+    const sInterval = setInterval(() => {
+      sIdx++;
+      if (sIdx < statuses.length) {
+        statusText.textContent = statuses[sIdx];
+      } else {
+        clearInterval(sInterval);
+        document.getElementById('loader-overlay').classList.add('fade-out');
+        
+        // Safely clean up WebGL rendering loop
+        setTimeout(() => {
+          if (animationFrameId) cancelAnimationFrame(animationFrameId);
+          if (eyeGl) {
+            try {
+              eyeGl.getExtension('WEBGL_lose_context')?.loseContext();
+            } catch (e) {}
+          }
+        }, 1000);
+      }
+    }, 550);
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // 2. WebGL EVIL EYE LOADING CORE (Robust WebGL execution)
+    // ═════════════════════════════════════════════════════════════════════════
+    try {
+      function hexToVec3(hex) {
+          const h = hex.replace('#', '');
+          return [
+            parseInt(h.slice(0, 2), 16) / 255,
+            parseInt(h.slice(2, 4), 16) / 255,
+            parseInt(h.slice(4, 6), 16) / 255
+          ];
+        }
+
+        function generateNoiseTexture(size = 256) {
+          const data = new Uint8Array(size * size * 4);
+          function hash(x, y, s) {
+            let n = x * 374761393 + y * 668265263 + s * 1274126177;
+            n = Math.imul(n ^ (n >>> 13), 1274126177);
+            return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+          }
+          function noise(px, py, freq, seed) {
+            const fx = (px / size) * freq;
+            const fy = (py / size) * freq;
+            const ix = Math.floor(fx);
+            const iy = Math.floor(fy);
+            const tx = fx - ix;
+            const ty = fy - iy;
+            const w = freq | 0;
+            const v00 = hash(((ix % w) + w) % w, ((iy % w) + w) % w, seed);
+            const v10 = hash((((ix + 1) % w) + w) % w, ((iy % w) + w) % w, seed);
+            const v01 = hash(((ix % w) + w) % w, (((iy + 1) % w) + w) % w, seed);
+            const v11 = hash((((ix + 1) % w) + w) % w, (((iy + 1) % w) + w) % w, seed);
+            return v00 * (1 - tx) * (1 - ty) + v10 * tx * (1 - ty) + v01 * (1 - tx) * ty + v11 * tx * ty;
+          }
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              let v = 0;
+              let amp = 0.4;
+              let totalAmp = 0;
+              for (let o = 0; o < 8; o++) {
+                const f = 32 * (1 << o);
+                v += amp * noise(x, y, f, o * 31);
+                totalAmp += amp;
+                amp *= 0.65;
+              }
+              v /= totalAmp;
+              v = (v - 0.5) * 2.2 + 0.5;
+              v = Math.max(0, Math.min(1, v));
+              const val = Math.round(v * 255);
+              const i = (y * size + x) * 4;
+              data[i] = val;
+              data[i + 1] = val;
+              data[i + 2] = val;
+              data[i + 3] = 255;
+            }
+          }
+          return data;
+        }
+
+        const vertexShader = `
+          attribute vec2 uv;
+          attribute vec2 position;
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position, 0, 1);
+          }
+        `;
+
+        const fragmentShader = `
+          precision highp float;
+
+          uniform float uTime;
+          uniform vec3 uResolution;
+          uniform sampler2D uNoiseTexture;
+          uniform float uPupilSize;
+          uniform float uIrisWidth;
+          uniform float uGlowIntensity;
+          uniform float uIntensity;
+          uniform float uScale;
+          uniform float uNoiseScale;
+          uniform vec2 uMouse;
+          uniform float uPupilFollow;
+          uniform float uFlameSpeed;
+          uniform vec3 uEyeColor;
+          uniform vec3 uBgColor;
+
+          varying vec2 vUv;
+
+          void main() {
+            vec2 uv = (gl_FragCoord.xy * 2.0 - uResolution.xy) / uResolution.y;
+            uv /= uScale;
+            float ft = uTime * uFlameSpeed;
+
+            float polarRadius = length(uv) * 2.0;
+            float polarAngle = (2.0 * atan(uv.x, uv.y)) / 6.28 * 0.3;
+            vec2 polarUv = vec2(polarRadius, polarAngle);
+
+            vec4 noiseA = texture2D(uNoiseTexture, polarUv * vec2(0.2, 7.0) * uNoiseScale + vec2(-ft * 0.1, 0.0));
+            vec4 noiseB = texture2D(uNoiseTexture, polarUv * vec2(0.3, 4.0) * uNoiseScale + vec2(-ft * 0.2, 0.0));
+            vec4 noiseC = texture2D(uNoiseTexture, polarUv * vec2(0.1, 5.0) * uNoiseScale + vec2(-ft * 0.1, 0.0));
+
+            float distanceMask = 1.0 - length(uv);
+
+            // Inner ring
+            float innerRing = clamp(-1.0 * ((distanceMask - 0.7) / uIrisWidth), 0.0, 1.0);
+            innerRing = (innerRing * distanceMask - 0.2) / 0.28;
+            innerRing += noiseA.r - 0.5;
+            innerRing *= 1.3;
+            innerRing = clamp(innerRing, 0.0, 1.0);
+
+            float outerRing = clamp(-1.0 * ((distanceMask - 0.5) / 0.2), 0.0, 1.0);
+            outerRing = (outerRing * distanceMask - 0.1) / 0.38;
+            outerRing += noiseC.r - 0.5;
+            outerRing *= 1.3;
+            outerRing = clamp(outerRing, 0.0, 1.0);
+
+            innerRing += outerRing;
+
+            // Inner eye
+            float innerEye = distanceMask - 0.1 * 2.0;
+            innerEye *= noiseB.r * 2.0;
+
+            // Pupil with cursor tracking
+            vec2 pupilOffset = uMouse * uPupilFollow * 0.12;
+            vec2 pupilUv = uv - pupilOffset;
+            float pupil = 1.0 - length(pupilUv * vec2(9.0, 2.3));
+            pupil *= uPupilSize;
+            pupil = clamp(pupil, 0.0, 1.0);
+            pupil /= 0.35;
+
+            // Outer eye
+            float outerEyeGlow = 1.0 - length(uv * vec2(0.5, 1.5));
+            outerEyeGlow = clamp(outerEyeGlow + 0.5, 0.0, 1.0);
+            outerEyeGlow += noiseC.r - 0.5;
+            float outerBgGlow = outerEyeGlow;
+            outerEyeGlow = pow(outerEyeGlow, 2.0);
+            outerEyeGlow += distanceMask;
+            outerEyeGlow *= uGlowIntensity;
+            outerEyeGlow = clamp(outerEyeGlow, 0.0, 1.0);
+            outerEyeGlow *= pow(1.0 - distanceMask, 2.0) * 2.5;
+
+            // Outer eye bg glow
+            outerBgGlow += distanceMask;
+            outerBgGlow = pow(outerBgGlow, 0.5);
+            outerBgGlow *= 0.15;
+
+            vec3 color = uEyeColor * uIntensity * clamp(max(innerRing + innerEye, outerEyeGlow + outerBgGlow) - pupil, 0.0, 3.0);
+            color += uBgColor;
+
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `;
+
+        const eyeContainer = document.getElementById('eye-container');
+        const eyeRenderer = new Renderer({ alpha: true, premultipliedAlpha: false });
+        eyeGl = eyeRenderer.gl;
+        eyeGl.clearColor(0, 0, 0, 0);
+
+        const noiseData = generateNoiseTexture(256);
+        const noiseTexture = new Texture(eyeGl, {
+          image: noiseData,
+          width: 256,
+          height: 256,
+          generateMipmaps: false,
+          flipY: false,
+        });
+        noiseTexture.minFilter = eyeGl.LINEAR;
+        noiseTexture.magFilter = eyeGl.LINEAR;
+        noiseTexture.wrapS = eyeGl.REPEAT;
+        noiseTexture.wrapT = eyeGl.REPEAT;
+
+        const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+        window.addEventListener('mousemove', (e) => {
+          const rect = eyeContainer.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            mouse.tx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.ty = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+          }
+        });
+
+        let eyeProgram;
+
+        function resizeEye() {
+          if (eyeContainer.offsetWidth > 0) {
+            eyeRenderer.setSize(eyeContainer.offsetWidth, eyeContainer.offsetHeight);
+            if (eyeProgram) {
+              eyeProgram.uniforms.uResolution.value = [eyeGl.canvas.width, eyeGl.canvas.height, eyeGl.canvas.width / eyeGl.canvas.height];
+            }
+          }
+        }
+        window.addEventListener('resize', resizeEye);
+
+        const geometry = new Triangle(eyeGl);
+        eyeProgram = new Program(eyeGl, {
+          vertex: vertexShader,
+          fragment: fragmentShader,
+          uniforms: {
+            uTime: { value: 0 },
+            uResolution: { value: [eyeGl.canvas.width, eyeGl.canvas.height, eyeGl.canvas.width / eyeGl.canvas.height] },
+            uNoiseTexture: { value: noiseTexture },
+            uPupilSize: { value: 0.6 },
+            uIrisWidth: { value: 0.25 },
+            uGlowIntensity: { value: 0.35 },
+            uIntensity: { value: 1.5 },
+            uScale: { value: 0.55 },
+            uNoiseScale: { value: 1.0 },
+            uMouse: { value: [0, 0] },
+            uPupilFollow: { value: 1.0 },
+            uFlameSpeed: { value: 1.0 },
+            uEyeColor: { value: hexToVec3('#FF6F37') },
+            uBgColor: { value: hexToVec3('#120F17') }
+          }
+        });
+
+        const mesh = new Mesh(eyeGl, { geometry, program: eyeProgram });
+        eyeContainer.appendChild(eyeGl.canvas);
+        resizeEye();
+
+        function updateEye(time) {
+          animationFrameId = requestAnimationFrame(updateEye);
+          mouse.x += (mouse.tx - mouse.x) * 0.05;
+          mouse.y += (mouse.ty - mouse.y) * 0.05;
+          eyeProgram.uniforms.uMouse.value = [mouse.x, mouse.y];
+          eyeProgram.uniforms.uTime.value = time * 0.001;
+          eyeRenderer.render({ scene: mesh });
+        }
+        animationFrameId = requestAnimationFrame(updateEye);
+      } catch (err) {
+        console.warn('Evil eye shader initialization failed, falling back:', err);
+      }
+
+    // ═════════════════════════════════════════════════════════════════════════
+    // 2. DASHBOARD DATA LAYER (REST ENDPOINTS)
+    // ═════════════════════════════════════════════════════════════════════════
+    const logTable = document.getElementById('logsBody');
+    const term = document.getElementById('terminalConsole');
+    const taskInput = document.getElementById('taskInput');
+    
+    // SRE terminal console stream logger
+    function appendTerminal(text, type='system') {
+      const div = document.createElement('div');
+      div.className = `terminal-line ${type}`;
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+      term.appendChild(div);
+      term.scrollTop = term.scrollHeight;
+    }
+
+    // Chart.js Setup
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.font.family = "'JetBrains Mono', monospace";
+    Chart.defaults.font.size = 9;
+
+    const ctx = document.getElementById('brutalistChart').getContext('2d');
+    const brutalistChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['fetchCustomer', 'calculateRefund', 'processPayment', 'querySignoz'],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: [
+            'rgba(0, 240, 255, 0.15)',
+            'rgba(255, 0, 127, 0.15)',
+            'rgba(57, 255, 20, 0.15)',
+            'rgba(255, 170, 0, 0.15)'
+          ],
+          borderColor: [
+            '#00f0ff',
+            '#ff007f',
+            '#39ff14',
+            '#ffaa00'
+          ],
+          borderWidth: 1,
+          borderRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255, 255, 255, 0.03)' } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.03)' } }
+        }
+      }
+    });
+
+    // Fetch Metrics
+    async function updateMetrics() {
+      try {
+        const res = await fetch('/api/dashboard/metrics');
+        const data = await res.json();
+        const m = data.metrics;
+        
+        document.getElementById('stat-latency').textContent = `${m.llm_request_duration_ms.toFixed(0)}ms`;
+        document.getElementById('stat-error-rate').textContent = `${m.agent_tool_error_rate_percent.toFixed(1)}%`;
+        document.getElementById('stat-risk').textContent = m.remediation_risk_score_last;
+        document.getElementById('stat-mttr').textContent = `${m.remediation_mttr_saved_minutes.toFixed(1)}m`;
+
+        const tLat = m.tool_latencies || {};
+        const chartData = [
+          tLat['tool.fetchCustomerData']?.p95 || 0,
+          tLat['tool.calculateRefund']?.p95 || 0,
+          tLat['tool.processPayment']?.p95 || 0,
+          tLat['tool.querySignozTraces']?.p95 || 0,
+        ];
+        
+        brutalistChart.data.datasets[0].data = chartData;
+        brutalistChart.update();
+      } catch (err) {
+        console.error('Error fetching metrics', err);
+      }
+    }
+
+    // Fetch Logs
+    async function updateLogs() {
+      try {
+        const res = await fetch('/api/dashboard/logs');
+        const data = await res.json();
+        if (!data.success || !data.logs || data.logs.length === 0) return;
+
+        logTable.innerHTML = '';
+        data.logs.forEach(log => {
+          const row = document.createElement('tr');
+          const time = new Date(log.timestamp || Date.now()).toLocaleTimeString();
+          
+          let lvlCls = 'lvl-inf';
+          if (log.level.includes('error') || log.level.includes('ERROR')) lvlCls = 'lvl-err';
+          if (log.level.includes('warn') || log.level.includes('WARN')) lvlCls = 'lvl-wrn';
+
+          row.innerHTML = `
+            <td style="color: var(--text-muted)">${time}</td>
+            <td><span class="badge-level ${lvlCls}">${log.level}</span></td>
+            <td style="color: var(--neon-cyan)">${log.service || 'sre-copilot'}</td>
+            <td>${log.message}</td>
+            <td>
+              ${log.traceId 
+                ? `<a href="http://localhost:3301/trace/${log.traceId}" target="_blank" style="color: var(--neon-pink); text-decoration: underline;">${log.traceId.slice(0, 8)}</a>` 
+                : '<span style="color: var(--text-dim)">NONE</span>'}
+            </td>
+          `;
+          logTable.appendChild(row);
+        });
+      } catch (err) {
+        console.error('Error fetching logs', err);
+      }
+    }
+
+    // SRE Agent Investigate
+    async function triggerInvestigation(task) {
+      if (!task) return;
+      appendTerminal(`Submitting task: "${task}"`, 'system');
+      appendTerminal('Activating AI Agent Autopilot...', 'system');
+      
+      try {
+        const res = await fetch('/api/agent/investigate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ task })
+        });
+        const data = await res.json();
+        
+        if (data.error) {
+          appendTerminal(`Execution failed: ${data.error.message}`, 'error');
+          return;
+        }
+
+        appendTerminal(`Agent complete. Iterations: ${data.metadata.iterations}`, 'system');
+        appendTerminal(`Token cost: $${data.metadata.estimatedCostUSD.toFixed(4)}`, 'system');
+        appendTerminal(`Root cause: ${data.answer}`, 'system');
+
+        if (data.steps && data.steps.length > 0) {
+          data.steps.forEach((step, idx) => {
+            appendTerminal(`[Step ${idx + 1}] Thought: ${step.thought.slice(0, 80)}...`, 'system');
+            if (step.toolName) {
+              appendTerminal(`        Executed tool: "${step.toolName}"`, 'system');
+            }
+          });
+        }
+      } catch (err) {
+        appendTerminal(`HTTP POST error: ${err.message}`, 'error');
+      }
+    }
+
+    // Action Handlers
+    document.getElementById('btnInvestigate').addEventListener('click', () => {
+      const task = taskInput.value.trim();
+      if (!task) {
+        alert('Please enter an incident context.');
+        return;
+      }
+      triggerInvestigation(task);
+    });
+
+    document.getElementById('btnDemo').addEventListener('click', async () => {
+      appendTerminal('Triggering random incident scenario test...', 'system');
+      try {
+        const res = await fetch('/api/agent/demo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+        const data = await res.json();
+        
+        if (data.error) {
+          appendTerminal(`Demo error: ${data.error.message}`, 'error');
+          return;
+        }
+
+        appendTerminal(`Scenario analysis complete. Answer: ${data.answer}`, 'system');
+      } catch (err) {
+        appendTerminal(`Demo failed: ${err.message}`, 'error');
+      }
+    });
+
+    document.getElementById('btnAutoSetup').addEventListener('click', async () => {
+      appendTerminal('Initiating auto-setup sync with local SigNoz...', 'system');
+      try {
+        const res = await fetch('/api/dashboard/auto-setup', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          appendTerminal(`Sync successful. URL: ${data.dashboard.url}`, 'success');
+          alert('SigNoz Dashboard successfully imported!');
+        } else {
+          appendTerminal(`Sync error: ${data.error || 'Failed'}`, 'error');
+        }
+      } catch (err) {
+        appendTerminal(`Sync request failed: ${err.message}`, 'error');
+      }
+    });
+
+    // Loops
+    setInterval(updateMetrics, 2000);
+    setInterval(updateLogs, 2000);
+    updateMetrics();
+    updateLogs();
+
+  </script>
+</body>
+</html>

@@ -157,6 +157,18 @@ router.get('/metrics', (req, res) => {
 });
 
 /**
+ * GET /api/dashboard/logs
+ * Returns snapshot of recent logs
+ */
+router.get('/logs', (req, res) => {
+  const { getRecentLogs } = require('../logger');
+  return res.json({
+    success: true,
+    logs: getRecentLogs(),
+  });
+});
+
+/**
  * GET /api/dashboard/list
  * List all dashboards in SigNoz
  */

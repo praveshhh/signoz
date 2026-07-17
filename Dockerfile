@@ -17,6 +17,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 COPY --from=builder /app/node_modules ./node_modules
 COPY src/ ./src/
+COPY dashboards/ ./dashboards/
 
 # Copy package.json for npm start script
 COPY package.json ./

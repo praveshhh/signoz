@@ -23,11 +23,25 @@ const traceContextFormat = format((info) => {
   return info;
 });
 
+// ── Rolling in-memory buffer for dashboard ───────────────────────────────
+const recentLogs = [];
+const MAX_LOGS = 50;
+
+const dashboardBufferFormat = format((info) => {
+  // Store a clone of the log info
+  recentLogs.unshift({ ...info });
+  if (recentLogs.length > MAX_LOGS) {
+    recentLogs.pop();
+  }
+  return info;
+});
+
 // ── Logger instance ───────────────────────────────────────────────────────
 const logger = createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: format.combine(
     traceContextFormat(),
+    dashboardBufferFormat(),
     format.timestamp({ format: 'ISO' }),
     format.errors({ stack: true }),
     format.json(),           // Structured JSON — ClickHouse loves this
@@ -48,3 +62,4 @@ const logger = createLogger({
 });
 
 module.exports = logger;
+module.exports.getRecentLogs = () => recentLogs;
