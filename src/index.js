@@ -31,6 +31,11 @@ app.use('/health',      healthRouter);
 app.use('/api/agent',   agentRouter);
 app.use('/api/dashboard', dashboardRouter);
 
+const path = require('path');
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, '../dashboards/brutalist-dashboard.html'));
+});
+
 // ── Root: API manifest ────────────────────────────────────────────────────
 app.get('/', (req, res) => {
   res.json({
